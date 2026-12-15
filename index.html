@@ -127,11 +127,14 @@ categories.forEach(category => {
 // Новите два профила започват само с по един общ вид тръба и скоба.
 // Останалите материали от оригиналния профил „Мазе“ не се променят.
 const starterCategories = [
-    { name: "ТРЪБИ", type: "meters", items: ["Тръба Ф110", "Тръба Ф160"] },
-    { name: "СКОБИ", type: "pieces", items: ["Скоба Ф110"] },
+    // Всички тръби са събрани в една категория.
+    { name: "ТРЪБИ", type: "meters", items: ["Тръба Ф110", "Тръба Ф160", "Тръба Ф32", "Тръба Ф40"] },
+    // Всички скоби са събрани в една категория.
+    { name: "СКОБИ", type: "pieces", items: ["Скоба Ф110", "Скоба Ф32", "Скоба Ф40"] },
     { name: "ПРЕХОДИ", type: "pieces", items: ["Преход 160/110"] },
     { name: "ДЪГИ", type: "pieces", items: ["Дъга Ф110"] },
-    { name: "КОЛЕНА", type: "pieces", items: ["Колено Ф110"] }
+    { name: "КОЛЕНА", type: "pieces", items: ["Колено Ф110"] },
+    { name: "ИЗОЛАЦИИ", type: "meters", items: ["Изолация Ф32", "Изолация Ф40"] }
 ];
 
 // Материали във всеки апартамент в профил „Входове“.
@@ -258,36 +261,38 @@ function getCounts() {
     const profileMaterials = materialsForProfile(profile);
     if (!Array.isArray(profile.counts)) profile.counts = [];
 
-    // Запазваме старите количества на „Входове“ и пренасяме
-    // съвпадащите материали в първия апартамент.
+    // Старият профил „Входове“ се разширява до 8 апартамента по 7 материала.
     if (profile.id === "profile-entrances" && profile.counts.length !== 56) {
         const old = profile.counts.slice();
         const migrated = new Array(56).fill(0);
-
-        // Старият ред беше: Тръба Ф110, Тръба Ф160, Скоба Ф110, ...
         if (old.length > 0) migrated[3] = Number(old[0]) || 0;
         if (old.length > 1) migrated[4] = Number(old[1]) || 0;
         if (old.length > 2) migrated[5] = Number(old[2]) || 0;
-
         if (old.length) profile.legacyCounts = old;
         profile.counts = migrated;
     }
 
-    // Запазваме съвместимостта със стария профил „Гаражи и магазини“.
-    if (
-        profile.id === "profile-garages-shops" &&
-        profile.counts.length === 2 &&
-        profileMaterials.length === 6
-    ) {
-        const old = profile.counts;
-        profile.counts = [
-            Number(old[0]) || 0,
-            0,
-            Number(old[1]) || 0,
-            0,
-            0,
-            0
-        ];
+    if (profile.id === "profile-garages-shops") {
+        // Пренасяне на най-стария двупозиционен формат.
+        if (profile.counts.length === 2) {
+            const old = profile.counts;
+            profile.counts = [
+                Number(old[0]) || 0, 0, Number(old[1]) || 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0
+            ];
+        }
+
+        // Еднократно пренареждане от предишния ред към новите общи категории:
+        // стар: тръби 110/160, скоба 110, преход, дъга, коляно,
+        //      тръби 32/40, скоби 32/40, изолации 32/40
+        // нов: тръби 110/160/32/40, скоби 110/32/40,
+        //      преход, дъга, коляно, изолации 32/40
+        if (profile.materialLayoutVersion !== 2 && profile.counts.length >= 12) {
+            const old = profile.counts.slice();
+            const order = [0, 1, 6, 7, 2, 8, 9, 3, 4, 5, 10, 11];
+            profile.counts = order.map(oldIndex => Number(old[oldIndex]) || 0);
+            profile.materialLayoutVersion = 2;
+        }
     }
 
     profile.counts = profileMaterials.map((_, i) => Number(profile.counts[i]) || 0);
