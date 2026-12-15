@@ -1,120 +1,44 @@
 <!DOCTYPE html>
 <html lang="bg">
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-
 <title>Брояч материали</title>
-
 <style>
-
-html, body {
-    touch-action: manipulation;
-}
-
-body {
-    font-family: Arial, sans-serif;
-    background: #eeeeee;
-    margin: 0;
-    padding: 12px;
-}
-
-h1 {
-    text-align: center;
-    font-size: 24px;
-}
-
-.category {
-    margin-top: 20px;
-}
-
-.category-title {
-    background: #333;
-    color: white;
-    padding: 12px;
-    border-radius: 10px 10px 0 0;
-    font-size: 20px;
-    font-weight: bold;
-}
-
-.row {
-    background: white;
-    padding: 12px;
-    margin: 2px 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.name {
-    width: 100%;
-    font-size: 17px;
-    font-weight: bold;
-    margin-bottom: 5px;
-}
-
-.total {
-    font-size: 18px;
-    font-weight: bold;
-    margin-left: 5px;
-}
-
-button {
-    font-size: 18px;
-    font-weight: bold;
-    padding: 8px 12px;
-    border: none;
-    border-radius: 8px;
-    background: #ddd;
-    touch-action: manipulation;
-}
-
-input {
-    width: 65px;
-    font-size: 18px;
-    text-align: center;
-    padding: 7px 2px;
-    border: 1px solid #aaa;
-    border-radius: 8px;
-    touch-action: manipulation;
-}
-
-.number {
-    font-size: 20px;
-    font-weight: bold;
-    min-width: 40px;
-    text-align: center;
-}
-
-.reset {
-    width: 100%;
-    background: #d33;
-    color: white;
-    padding: 15px;
-    margin-top: 20px;
-    font-size: 18px;
-    touch-action: manipulation;
-}
-
+html, body { touch-action: manipulation; }
+body { font-family: Arial, sans-serif; background: #eeeeee; margin: 0; padding: 12px; }
+h1 { text-align: center; font-size: 24px; }
+.category { margin-top: 20px; }
+.category-title { background: #333; color: white; padding: 12px; border-radius: 10px 10px 0 0; font-size: 20px; font-weight: bold; }
+.row { background: white; padding: 12px; margin: 2px 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.name { width: 100%; font-size: 17px; font-weight: bold; margin-bottom: 5px; }
+.total { font-size: 18px; font-weight: bold; margin-left: 5px; }
+button { font-size: 18px; font-weight: bold; padding: 8px 12px; border: none; border-radius: 8px; background: #ddd; touch-action: manipulation; }
+input { width: 65px; font-size: 18px; text-align: center; padding: 7px 2px; border: 1px solid #aaa; border-radius: 8px; touch-action: manipulation; }
+.number { font-size: 20px; font-weight: bold; min-width: 40px; text-align: center; }
+.reset { width: 100%; background: #d33; color: white; padding: 15px; margin-top: 20px; font-size: 18px; touch-action: manipulation; }
+.profiles { display: flex; gap: 8px; margin: 14px 0 18px; }
+.profiles select { flex: 1; min-width: 0; font-size: 18px; padding: 10px; border: 1px solid #aaa; border-radius: 8px; background: white; }
+.profiles button { background: #333; color: white; font-size: 16px; }
 </style>
 </head>
-
 <body>
 
 <h1>БРОЯЧ МАТЕРИАЛИ</h1>
 
+<div class="profiles">
+    <select id="profileSelect" onchange="switchProfile()" aria-label="Избери профил"></select>
+    <button onclick="addProfile()">+ ПРОФИЛ</button>
+</div>
+
 <div id="items"></div>
 
-<button class="reset" onclick="resetAll()">
-НУЛИРАЙ ВСИЧКО
+<button class="reset" onclick="resetCurrentProfile()">
+    НУЛИРАЙ ТЕКУЩИЯ ПРОФИЛ
 </button>
 
 <script>
-
 const categories = [
-
     {
         name: "ТРЪБИ",
         type: "meters",
@@ -127,7 +51,6 @@ const categories = [
             "Тръба Ф75"
         ]
     },
-
     {
         name: "ДЪГИ",
         type: "pieces",
@@ -138,7 +61,6 @@ const categories = [
             "Дъга Ф75"
         ]
     },
-
     {
         name: "ПРЕХОДИ",
         type: "pieces",
@@ -148,7 +70,6 @@ const categories = [
             "Преход 110/50"
         ]
     },
-
     {
         name: "УТКИ",
         type: "pieces",
@@ -160,7 +81,7 @@ const categories = [
             "Утка Ф250/160",
             "Утка Ф250/110",
             "Утка Ф200/160",
-            "Утка Ф160/110",            
+            "Утка Ф160/110",
             "Утка Ф160",
             "Утка Ф110",
             "Утка Ф110/75",
@@ -168,7 +89,6 @@ const categories = [
             "Утка Ф75"
         ]
     },
-
     {
         name: "СКОБИ",
         type: "pieces",
@@ -180,7 +100,6 @@ const categories = [
             "Скоба Ф110"
         ]
     },
-
     {
         name: "ДРУГИ",
         type: "pieces",
@@ -192,247 +111,391 @@ const categories = [
             "Ревизия ф160"
         ]
     }
-
 ];
 
 let materials = [];
 let types = [];
 
 categories.forEach(category => {
-
     category.items.forEach(item => {
-
         materials.push(item);
         types.push(category.type);
+    });
+});
 
+// Новите два профила започват само с по един общ вид тръба и скоба.
+// Останалите материали от оригиналния профил „Мазе“ не се променят.
+const starterCategories = [
+    { name: "ТРЪБИ", type: "meters", items: ["Тръба Ф110", "Тръба Ф160"] },
+    { name: "СКОБИ", type: "pieces", items: ["Скоба Ф110"] },
+    { name: "ПРЕХОДИ", type: "pieces", items: ["Преход 160/110"] },
+    { name: "ДЪГИ", type: "pieces", items: ["Дъга Ф110"] },
+    { name: "КОЛЕНА", type: "pieces", items: ["Колено Ф110"] }
+];
+
+// Материали във всеки апартамент в профил „Входове“.
+const entranceMaterials = [
+    { name: "Права вода Ф20 – тръба Ф20", type: "meters" },
+    { name: "Права вода Ф20 – изолация", type: "meters" },
+    { name: "Права вода Ф20 – гофре", type: "meters" },
+    { name: "Обратна вода – тръба Ф110", type: "meters" },
+    { name: "Обратна вода – тръба Ф160", type: "meters" },
+    { name: "Скоба Ф110", type: "pieces" },
+    { name: "Скоба Ф160", type: "pieces" }
+];
+
+function categoriesForProfile(profile) {
+    if (profile && profile.id === "profile-garages-shops") {
+        return starterCategories;
+    }
+    if (profile && profile.id === "profile-entrances") {
+        return [{
+            name: "МАТЕРИАЛИ ЗА ВСЕКИ АПАРТАМЕНТ",
+            type: "mixed",
+            items: entranceMaterials.map(material => material.name)
+        }];
+    }
+    return categories;
+}
+
+function materialsForProfile(profile) {
+    if (profile && profile.id === "profile-entrances") {
+        return Array.from({ length: 8 }, () => entranceMaterials.map(material => material.name)).flat();
+    }
+    return categoriesForProfile(profile).flatMap(category => category.items);
+}
+
+function typesForProfile(profile) {
+    if (profile && profile.id === "profile-entrances") {
+        return Array.from({ length: 8 }, () => entranceMaterials.map(material => material.type)).flat();
+    }
+    return categoriesForProfile(profile).flatMap(category => category.items.map(() => category.type));
+}
+
+function emptyCounts() {
+    return new Array(materials.length).fill(0);
+}
+
+// Взима профилите, а ако това е първо отваряне,
+// прехвърля старите количества в Профил 1.
+let profileData;
+try {
+    profileData = JSON.parse(localStorage.getItem("materialProfiles"));
+} catch (e) {
+    profileData = null;
+}
+
+if (!profileData || !Array.isArray(profileData.profiles) || profileData.profiles.length === 0) {
+    let oldCounts = [];
+    try {
+        oldCounts = JSON.parse(localStorage.getItem("counts")) || [];
+    } catch (e) {}
+
+    profileData = {
+        activeId: "profile-basement",
+        profiles: [{
+            id: "profile-basement",
+            name: "Мазе",
+            counts: materials.map((_, i) => Number(oldCounts[i]) || 0)
+        }]
+    };
+}
+
+// Запазваме съществуващия първи профил и количествата му като „Мазе“.
+// Добавяме останалите три профила само ако още не съществуват.
+if (profileData.profiles.length > 0) {
+    profileData.profiles[0].name = "Мазе";
+}
+const standardProfiles = [
+    { id: "profile-entrances", name: "Входове" },
+    { id: "profile-garages-shops", name: "Гаражи и магазини" }
+];
+standardProfiles.forEach(template => {
+    if (!profileData.profiles.some(profile => profile.id === template.id)) {
+        profileData.profiles.push({
+            id: template.id,
+            name: template.name,
+            counts: emptyCounts()
+        });
+    }
+});
+
+const oldGarages = profileData.profiles.find(profile => profile.id === "profile-garages");
+const oldShops = profileData.profiles.find(profile => profile.id === "profile-shops");
+let combined = profileData.profiles.find(profile => profile.id === "profile-garages-shops");
+if (oldGarages || oldShops) {
+    if (!combined) {
+        combined = {
+            id: "profile-garages-shops",
+            name: "Гаражи и магазини",
+            counts: emptyCounts()
+        };
+        profileData.profiles.push(combined);
+    }
+    combined.name = "Гаражи и магазини";
+    combined.counts = materials.map((_, i) =>
+        (Number(combined.counts?.[i]) || 0) +
+        (Number(oldGarages?.counts?.[i]) || 0) +
+        (Number(oldShops?.counts?.[i]) || 0)
+    );
+    profileData.profiles = profileData.profiles.filter(profile =>
+        profile.id !== "profile-garages" && profile.id !== "profile-shops"
+    );
+    if (profileData.activeId === "profile-garages" || profileData.activeId === "profile-shops") {
+        profileData.activeId = "profile-garages-shops";
+    }
+}
+
+let activeProfileId = profileData.activeId || profileData.profiles[0].id;
+
+function getActiveProfile() {
+    return profileData.profiles.find(profile => profile.id === activeProfileId) || profileData.profiles[0];
+}
+
+function getCounts() {
+    const profile = getActiveProfile();
+    const profileMaterials = materialsForProfile(profile);
+    if (!Array.isArray(profile.counts)) profile.counts = [];
+
+    // Запазваме старите количества на „Входове“ и пренасяме
+    // съвпадащите материали в първия апартамент.
+    if (profile.id === "profile-entrances" && profile.counts.length !== 56) {
+        const old = profile.counts.slice();
+        const migrated = new Array(56).fill(0);
+
+        // Старият ред беше: Тръба Ф110, Тръба Ф160, Скоба Ф110, ...
+        if (old.length > 0) migrated[3] = Number(old[0]) || 0;
+        if (old.length > 1) migrated[4] = Number(old[1]) || 0;
+        if (old.length > 2) migrated[5] = Number(old[2]) || 0;
+
+        if (old.length) profile.legacyCounts = old;
+        profile.counts = migrated;
+    }
+
+    // Запазваме съвместимостта със стария профил „Гаражи и магазини“.
+    if (
+        profile.id === "profile-garages-shops" &&
+        profile.counts.length === 2 &&
+        profileMaterials.length === 6
+    ) {
+        const old = profile.counts;
+        profile.counts = [
+            Number(old[0]) || 0,
+            0,
+            Number(old[1]) || 0,
+            0,
+            0,
+            0
+        ];
+    }
+
+    profile.counts = profileMaterials.map((_, i) => Number(profile.counts[i]) || 0);
+    return profile.counts;
+}
+
+function saveProfiles() {
+    profileData.activeId = activeProfileId;
+    localStorage.setItem("materialProfiles", JSON.stringify(profileData));
+}
+
+function updateProfileSelect() {
+    const select = document.getElementById("profileSelect");
+    select.innerHTML = "";
+
+    profileData.profiles.forEach(profile => {
+        const option = document.createElement("option");
+        option.value = profile.id;
+        option.textContent = profile.name;
+        select.appendChild(option);
     });
 
-});
+    select.value = activeProfileId;
+}
 
-let saved =
-    JSON.parse(localStorage.getItem("counts"))
-    || [];
+function switchProfile() {
+    activeProfileId = document.getElementById("profileSelect").value;
+    saveProfiles();
+    draw();
+}
 
-let counts = materials.map((_, i) => {
+function addProfile() {
+    let nextNumber = 1;
+    while (profileData.profiles.some(profile => profile.name === "Профил " + nextNumber)) {
+        nextNumber++;
+    }
+    const profile = {
+        id: "profile-" + Date.now(),
+        name: "Профил " + nextNumber,
+        counts: emptyCounts()
+    };
 
-    return Number(saved[i]) || 0;
-
-});
+    profileData.profiles.push(profile);
+    activeProfileId = profile.id;
+    saveProfiles();
+    draw();
+}
 
 function draw() {
+    updateProfileSelect();
 
-    const container =
-        document.getElementById("items");
-
+    const profile = getActiveProfile();
+    const profileCategories = categoriesForProfile(profile);
+    const profileTypes = typesForProfile(profile);
+    const counts = getCounts();
+    const container = document.getElementById("items");
     container.innerHTML = "";
+
+    // Специален изглед за профил „Входове“: 8 апартамента и общ сбор.
+    if (profile.id === "profile-entrances") {
+        let html = "";
+        for (let apartment = 0; apartment < 8; apartment++) {
+            html += `<div class="category">
+                <div class="category-title">АПАРТАМЕНТ ${apartment + 1}</div>`;
+            entranceMaterials.forEach((material, materialIndex) => {
+                const currentIndex = apartment * entranceMaterials.length + materialIndex;
+                const count = counts[currentIndex];
+                const displayedCount = material.type === "meters"
+                    ? Number(count).toFixed(2)
+                    : Math.round(count);
+                const step = material.type === "meters" ? "0.01" : "1";
+                const unit = material.type === "meters" ? " м" : " бр.";
+
+                html += `<div class="row">
+                    <div class="name">${material.name}</div>
+                    <button onclick="minusOne(${currentIndex})">−</button>
+                    <input type="number" id="input${currentIndex}" value="1" min="0.01" step="${step}">
+                    <button onclick="addCustom(${currentIndex})">+</button>
+                    <span class="number">${displayedCount}</span>
+                    <span class="total">Общо: ${displayedCount}${unit}</span>
+                </div>`;
+            });
+            html += `</div>`;
+        }
+
+        html += `<div class="category">
+            <div class="category-title">ОБЩО ЗА 8-ТЕ АПАРТАМЕНТА</div>`;
+        entranceMaterials.forEach((material, materialIndex) => {
+            let total = 0;
+            for (let apartment = 0; apartment < 8; apartment++) {
+                total += Number(counts[apartment * entranceMaterials.length + materialIndex]) || 0;
+            }
+            const displayedTotal = material.type === "meters"
+                ? total.toFixed(2)
+                : Math.round(total);
+            const unit = material.type === "meters" ? " м" : " бр.";
+            html += `<div class="row">
+                <div class="name">${material.name}</div>
+                <span class="total">Общо: ${displayedTotal}${unit}</span>
+            </div>`;
+        });
+        html += `</div>`;
+
+        container.innerHTML = html;
+        saveProfiles();
+        return;
+    }
 
     let index = 0;
 
-    categories.forEach(category => {
-
+    profileCategories.forEach(category => {
         let categoryHTML = `
-
         <div class="category">
-
-            <div class="category-title">
-                ${category.name}
-            </div>
-
+            <div class="category-title">${category.name}</div>
         `;
 
         category.items.forEach(item => {
+            const currentIndex = index;
+            const count = counts[currentIndex];
 
-            let currentIndex = index;
+            const displayedCount = profileTypes[currentIndex] === "meters"
+                ? Number(count).toFixed(2)
+                : Math.round(count);
 
-            let count = counts[currentIndex];
-
-            let displayedCount;
-
-            if (types[currentIndex] === "meters") {
-
-                displayedCount =
-                    Number(count).toFixed(2);
-
-            } else {
-
-                displayedCount =
-                    Math.round(count);
-
-            }
-
-            let step =
-                types[currentIndex] === "meters"
-                ? "0.01"
-                : "1";
-
-            let unit =
-                types[currentIndex] === "meters"
-                ? " м"
-                : " бр.";
+            const step = profileTypes[currentIndex] === "meters" ? "0.01" : "1";
+            const unit = profileTypes[currentIndex] === "meters" ? " м" : " бр.";
 
             categoryHTML += `
-
             <div class="row">
-
-                <div class="name">
-                    ${item}
-                </div>
-
-                <button
-                    onclick="minusOne(${currentIndex})">
-                    −
-                </button>
-
-                <input
-                    type="number"
-                    id="input${currentIndex}"
-                    value="1"
-                    min="0.01"
-                    step="${step}"
-                >
-
-                <button
-                    onclick="addCustom(${currentIndex})">
-                    +
-                </button>
-
-                <span class="number">
-                    ${displayedCount}
-                </span>
-
-                <span class="total">
-                    Общо: ${displayedCount}${unit}
-                </span>
-
+                <div class="name">${item}</div>
+                <button onclick="minusOne(${currentIndex})">−</button>
+                <input type="number" id="input${currentIndex}" value="1" min="0.01" step="${step}">
+                <button onclick="addCustom(${currentIndex})">+</button>
+                <span class="number">${displayedCount}</span>
+                <span class="total">Общо: ${displayedCount}${unit}</span>
             </div>
-
             `;
 
             index++;
-
         });
 
         categoryHTML += `</div>`;
-
         container.innerHTML += categoryHTML;
-
     });
 
-    localStorage.setItem(
-        "counts",
-        JSON.stringify(counts)
-    );
-
+    saveProfiles();
 }
 
 function minusOne(index) {
-
-    const input =
-        document.getElementById("input" + index);
-
-    let amount =
-        parseFloat(
-            input.value.replace(",", ".")
-        );
+    const input = document.getElementById("input" + index);
+    let amount = parseFloat(input.value.replace(",", "."));
+    const profileTypes = typesForProfile(getActiveProfile());
 
     if (isNaN(amount) || amount <= 0) {
-        amount = 1;
+        amount = profileTypes[index] === "meters" ? 0.01 : 1;
     }
 
-    if (types[index] === "meters") {
+    const counts = getCounts();
 
+    if (profileTypes[index] === "meters") {
         amount = Math.round(amount * 100) / 100;
-
         counts[index] -= amount;
-
-        counts[index] =
-            Math.round(counts[index] * 100) / 100;
-
+        counts[index] = Math.round(counts[index] * 100) / 100;
     } else {
-
         amount = Math.round(amount);
-
         counts[index] -= amount;
     }
 
-    // Не позволява да стане отрицателно
-    if (counts[index] < 0) {
-        counts[index] = 0;
-    }
+    if (counts[index] < 0) counts[index] = 0;
 
+    saveProfiles();
     draw();
 }
-
 
 function addCustom(index) {
+    const input = document.getElementById("input" + index);
+    let amount = parseFloat(input.value.replace(",", "."));
+    const profileTypes = typesForProfile(getActiveProfile());
 
-    const input =
-        document.getElementById(
-            "input" + index
-        );
-
-    let amount =
-        parseFloat(
-            input.value.replace(",", ".")
-        );
-
-    if (
-        isNaN(amount) ||
-        amount <= 0
-    ) {
-
-        amount =
-            types[index] === "meters"
-            ? 0.01
-            : 1;
-
+    if (isNaN(amount) || amount <= 0) {
+        amount = profileTypes[index] === "meters" ? 0.01 : 1;
     }
 
-    if (types[index] === "meters") {
+    const counts = getCounts();
 
-        amount =
-            Math.round(amount * 100) / 100;
-
+    if (profileTypes[index] === "meters") {
+        amount = Math.round(amount * 100) / 100;
         counts[index] += amount;
-
-        counts[index] =
-            Math.round(
-                counts[index] * 100
-            ) / 100;
-
+        counts[index] = Math.round(counts[index] * 100) / 100;
     } else {
-
-        amount =
-            Math.round(amount);
-
+        amount = Math.round(amount);
         counts[index] += amount;
-
     }
 
+    saveProfiles();
     draw();
-
 }
 
-function resetAll() {
+function resetCurrentProfile() {
+    const profile = getActiveProfile();
 
-    if (
-        confirm(
-            "Сигурен ли си, че искаш да нулираш всичко?"
-        )
-    ) {
-
-        counts =
-            new Array(materials.length)
-            .fill(0);
-
+    if (confirm("Сигурен ли си, че искаш да нулираш " + profile.name + "?")) {
+        profile.counts = new Array(materialsForProfile(profile).length).fill(0);
+        saveProfiles();
         draw();
-
     }
-
 }
 
 draw();
-
 </script>
 
 </body>
